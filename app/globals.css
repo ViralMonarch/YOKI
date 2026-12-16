@@ -85,7 +85,11 @@ kbd, code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; fon
 .line.past { opacity: .5; }
 .line.plain { opacity: .85; cursor: default; }
 .line.gap { opacity: .25; }
-.line.active { transform: scale(1.03);
+/* The fill sits on an inline span: when a long line wraps, its rows are treated as one strip, so the
+   highlight finishes the top row before moving on to the next one (instead of sweeping both at once). */
+.line .fill { -webkit-box-decoration-break: slice; box-decoration-break: slice; }
+.line.active { transform: scale(1.03); }
+.line.active .fill {
   background: linear-gradient(90deg, #fff var(--p), rgba(255,255,255,.38) var(--p));
   -webkit-background-clip: text; background-clip: text; color: transparent; }
 .line:hover:not(.active) { opacity: .75; }
@@ -193,15 +197,15 @@ input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 
 .line.duo { color: var(--c); }
 .line.duo.future { opacity: .5; filter: none; }
 .line.duo.past { opacity: .3; }
-.line.duo.multi:not(.active) { background: linear-gradient(90deg, var(--c), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.line.duo.multi:not(.active) .fill { background: linear-gradient(90deg, var(--c), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* the line being sung lights up: sung words glow bright in the player's color, the rest waits dimmer */
-.line.duo.active {
+.line.duo.active { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c) 65%, transparent)); }
+.line.duo.active .fill {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--c) 60%, #fff),
     color-mix(in srgb, var(--c2) 60%, #fff) var(--p),
     color-mix(in srgb, var(--c) 45%, transparent) var(--p));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c) 65%, transparent)); }
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
 .who.duo { color: var(--c); }
 .who.duo.multi { background: linear-gradient(90deg, var(--c), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .legend { display: flex; gap: 14px; margin-top: 8px; flex-wrap: wrap; font-size: 13px; }

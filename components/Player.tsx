@@ -392,7 +392,7 @@ export default function Player({
                 style={{ ["--p" as any]: `${(p * 100).toFixed(1)}%` }}
                 onClick={() => l.time !== null && seek(l.time + offset)}
               >
-                {l.text || "♪"}
+                <span className="fill">{l.text || "♪"}</span>
               </p>
             </div>
           );
