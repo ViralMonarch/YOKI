@@ -58,6 +58,8 @@ export async function POST(req: Request) {
       ...(ff ? ["--ffmpeg-location", ff] : []),
       "--no-playlist",
       "--js-runtimes", "node", // YouTube extraction needs a JS runtime; Node is already here
+      // ...plus the challenge-solver script. Official yt-dlp.exe and `yt-dlp[default]` bundle it; this fetches it otherwise.
+      "--remote-components", "ejs:github",
       "-f", "bestaudio[ext=m4a]/bestaudio",
       "-o", path.join(dir, "audio.%(ext)s"),
       "--print-json",
