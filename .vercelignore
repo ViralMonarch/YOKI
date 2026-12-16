@@ -1,0 +1,9 @@
+# Laptop-only pieces — the public site runs the AI in the visitor's browser instead
+.venv
+.data
+separator
+public/ort
+node_modules
+.next
+*.log
+public/ort-tjs
