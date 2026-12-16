@@ -7,3 +7,6 @@ node_modules
 .next
 *.log
 public/ort-tjs
+.next-desktop
+dist-desktop
+dist-installer

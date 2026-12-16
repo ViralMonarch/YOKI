@@ -5,15 +5,16 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { APP_DIR, HOME } from "./home";
 
-export const DATA = path.join(process.cwd(), ".data");
+export const DATA = path.join(HOME, ".data");
 export const UPLOADS = path.join(DATA, "uploads");
 export const JOBS = path.join(DATA, "jobs");
 
 export const PY =
   process.env.SEPARATOR_PYTHON ||
-  path.join(process.cwd(), ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-const SCRIPT = path.join(process.cwd(), "separator", "separate.py");
+  path.join(HOME, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+const SCRIPT = path.join(APP_DIR, "separator", "separate.py");
 
 const SAFE_FILE = /^[a-z0-9]+\.[a-z0-9]{1,5}$/i;
 const SAFE_ID = /^[a-z0-9]+$/i;
@@ -135,7 +136,7 @@ export async function getLocalJob(id: string) {
 export function runPythonQueued(script: string, args: string[]): Promise<{ code: number; out: string; err: string }> {
   const task = () =>
     new Promise<{ code: number; out: string; err: string }>((resolve) => {
-      const p = spawn(PY, ["-u", path.join(process.cwd(), "separator", script), ...args], {
+      const p = spawn(PY, ["-u", path.join(APP_DIR, "separator", script), ...args], {
         windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" },
       });
       let out = "", err = "";
@@ -150,7 +151,7 @@ export function runPythonQueued(script: string, args: string[]): Promise<{ code:
 }
 
 export const hasTranscriber = () =>
-  existsSync(PY) && existsSync(path.join(process.cwd(), ".venv", "Lib", "site-packages", "transformers"));
+  existsSync(PY) && existsSync(path.join(HOME, ".venv", "Lib", "site-packages", "transformers"));
 
 export function uploadPath(ref: string) {
   const file = ref.replace(/^local:/, "");

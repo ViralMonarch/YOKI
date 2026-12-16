@@ -1,0 +1,9 @@
+{
+  "name": "yoki",
+  "productName": "Yoki",
+  "version": "1.0.0",
+  "description": "Turn any song into karaoke.",
+  "author": "Yoki contributors",
+  "license": "MIT",
+  "main": "main.cjs"
+}

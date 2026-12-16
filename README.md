@@ -15,6 +15,18 @@ Turn any song into karaoke. Drop in an audio file or paste a YouTube / SoundClou
 
 ## Install (Windows)
 
+### Easiest: the desktop app
+
+1. Go to **[Releases](https://github.com/ViralMonarch/YOKI/releases/latest)** and download **`Yoki-Setup-….exe`**.
+2. Double-click it. Yoki installs and opens in its own window, with a **Yoki** icon on your desktop and in the Start menu. Nothing else to install.
+3. If Windows says *"Windows protected your PC"*: Yoki is a new app without a paid signing certificate. Click **More info** → **Run anyway**.
+
+The desktop app removes vocals with its built-in AI (it downloads about 180MB once, the first time). YouTube and SoundCloud links, lyrics, key change, duet mode and **📱 Open on your phone** all work.
+
+### Fastest on NVIDIA graphics cards: the full setup
+
+This route adds the GPU vocal remover and the larger lyrics AI.
+
 1. Click the green **Code** button → **Download ZIP**, and unzip it somewhere (for example, your Documents folder).
 2. Double-click **`setup.bat`**. It will:
    - ask you to install [Node.js](https://nodejs.org) if you don't have it,

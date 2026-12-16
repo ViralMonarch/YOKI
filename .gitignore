@@ -11,3 +11,8 @@ tools
 *.tsbuildinfo
 AGENTS.md
 public/ort-tjs
+
+# desktop app build output
+.next-desktop
+dist-desktop
+dist-installer

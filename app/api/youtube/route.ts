@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { HOME, TOOLS } from "@/lib/home";
 import { saveUpload } from "@/lib/local";
 import { uploadFile } from "@/lib/replicate";
 
@@ -13,7 +14,7 @@ const ALLOWED = /^((www\.|m\.|music\.)?(youtube\.com|youtu\.be)|(www\.|m\.|on\.)
 
 // ffmpeg from the Python env (imageio-ffmpeg), for SoundCloud streams that need remuxing.
 function findFfmpeg(): string | null {
-  const dir = path.join(process.cwd(), ".venv", "Lib", "site-packages", "imageio_ffmpeg", "binaries");
+  const dir = path.join(HOME, ".venv", "Lib", "site-packages", "imageio_ffmpeg", "binaries");
   try {
     const f = readdirSync(dir).find((n) => /^ffmpeg/i.test(n));
     return f ? path.join(dir, f) : null;
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     if (!ALLOWED.test(u.hostname)) return Response.json({ error: "Only YouTube, YouTube Music and SoundCloud links are supported" }, { status: 400 });
 
     dir = await mkdtemp(path.join(tmpdir(), "karaoke-"));
-    const bundled = path.join(process.cwd(), "tools", process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
+    const bundled = path.join(TOOLS, process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
     // Bundled tools/yt-dlp.exe (from setup) as one argv entry so paths with spaces work.
     const cmd = process.env.YTDLP_CMD
       ? process.env.YTDLP_CMD.split(" ")
@@ -72,7 +73,8 @@ export async function POST(req: Request) {
     const download = () => run(cmd, [
       ...(ff ? ["--ffmpeg-location", ff] : []),
       "--no-playlist",
-      "--js-runtimes", "node", // YouTube extraction needs a JS runtime; Node is already here
+      // YouTube extraction needs a JS runtime. The desktop app has no separate Node, so it points at itself (YOKI_NODE).
+      "--js-runtimes", process.env.YOKI_NODE ? `node:${process.env.YOKI_NODE}` : "node",
       // ...plus the challenge-solver script. Official yt-dlp.exe and `yt-dlp[default]` bundle it; this fetches it otherwise.
       "--remote-components", "ejs:github",
       "-f", "bestaudio[ext=m4a]/bestaudio",

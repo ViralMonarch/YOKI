@@ -1,0 +1,39 @@
+appId: app.yoki.desktop
+productName: Yoki
+copyright: Copyright © 2026 Yoki contributors
+directories:
+  app: dist-desktop/app
+  output: dist-installer
+  buildResources: build
+electronVersion: 45.7.0
+npmRebuild: false
+asar: true
+files:
+  - main.cjs
+  - icon.png
+  - package.json
+  - "!**/node_modules/**"
+extraResources:
+  - from: dist-desktop/server
+    to: server
+    filter: ["**/*"]
+  # dot-folders and node_modules are skipped by default, so they're listed explicitly
+  - from: dist-desktop/server/.next-desktop
+    to: server/.next-desktop
+    filter: ["**/*"]
+  - from: dist-desktop/server/node_modules
+    to: server/node_modules
+    filter: ["**/*"]
+  - from: dist-desktop/tools
+    to: tools
+win:
+  target: nsis
+  icon: build/icon.png
+  artifactName: Yoki-Setup-${version}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Yoki
+  deleteAppDataOnUninstall: false
