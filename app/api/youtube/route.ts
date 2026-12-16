@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { saveUpload } from "@/lib/local";
@@ -32,6 +32,21 @@ function run(cmd: string[], args: string[]): Promise<{ code: number; out: string
   });
 }
 
+const BLOCKED = /HTTP Error 403|challenge solving failed|Sign in to confirm|Requested format is not available|nsig extraction failed|Unable to extract/i;
+const g = globalThis as any;
+
+/** Update yt-dlp in place: the official exe updates itself; a pip install gets upgraded. At most once an hour. */
+async function updateYtdlp(cmd: string[]): Promise<boolean> {
+  if (Date.now() - (g.__ytdlpUpdatedAt || 0) < 3600e3) return false;
+  g.__ytdlpUpdatedAt = Date.now();
+  const isExe = cmd.length === 1 && /yt-dlp(\.exe)?$/i.test(cmd[0]);
+  const python = cmd.length > 1 && cmd[1] === "-m" ? cmd[0] : "python";
+  const r = isExe
+    ? await run(cmd, ["-U"])
+    : await run([python], ["-m", "pip", "install", "--quiet", "--upgrade", "yt-dlp[default]"]);
+  return r.code === 0;
+}
+
 function cleanTitle(t: string) {
   return t
     .replace(/\s*[\(\[](official|lyric|lyrics|audio|music|video|hd|4k|visualizer|explicit|clean)[^\)\]]*[\)\]]/gi, "")
@@ -54,7 +69,7 @@ export async function POST(req: Request) {
       ? process.env.YTDLP_CMD.split(" ")
       : existsSync(bundled) ? [bundled] : ["python", "-m", "yt_dlp"];
     const ff = findFfmpeg();
-    const r = await run(cmd, [
+    const download = () => run(cmd, [
       ...(ff ? ["--ffmpeg-location", ff] : []),
       "--no-playlist",
       "--js-runtimes", "node", // YouTube extraction needs a JS runtime; Node is already here
@@ -66,6 +81,14 @@ export async function POST(req: Request) {
       "--no-progress",
       u.toString(),
     ]);
+    let r = await download();
+    // YouTube changes its site every few weeks and older yt-dlp versions start getting refused.
+    // If that looks like what happened, update yt-dlp once and try again.
+    if (r.code !== 0 && BLOCKED.test(r.err) && (await updateYtdlp(cmd))) {
+      await rm(dir, { recursive: true, force: true });
+      await mkdir(dir, { recursive: true });
+      r = await download();
+    }
     if (r.code !== 0) throw new Error(`yt-dlp failed: ${r.err.split("\n").filter(Boolean).slice(-2).join(" ")}`);
 
     const info = JSON.parse(r.out.trim().split("\n").pop() || "{}");
