@@ -6,7 +6,7 @@ import Player from "@/components/Player";
 import {
   deletePlaylist, deleteSong, listPlaylists, listSongs, persistStorage, putPlaylist, type Playlist, type Song,
 } from "@/lib/db";
-import { resume } from "@/lib/pipeline";
+import { resume, retrySong } from "@/lib/pipeline";
 
 const VIEW_KEY = "karaoke-view";
 const UP_NEXT_SECS = 5;
@@ -144,7 +144,7 @@ export default function Home() {
     <main className="app">
       <aside className="sidebar">
         <div className="brand">
-          <span className="mark">●</span> Yoki
+          <img className="mark" src="/yoki-face.svg" alt="" width={30} height={30} /> <span aria-label="Yoki">Yok<span className="idot" aria-hidden="true">ı<b /></span></span>
         </div>
         <AddSong onChange={refresh} onAdded={(id) => { setPendingOpen(id); if (playlist) toggleInPlaylist(playlist.id, id); }} />
 
@@ -176,6 +176,7 @@ export default function Home() {
           onDelete={deleteFromLibrary}
           onToggleInPlaylist={toggleInPlaylist}
           onMove={move}
+          onRetry={(id) => { const s = songs.find((x) => x.id === id); if (s) retrySong(s, refresh); }}
         />
         <p className="saved" title="Songs are stored in this browser on this computer">
           {saved ? "✓ Library saved on this computer" : saved === false ? "Library saved in this browser" : ""}

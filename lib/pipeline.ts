@@ -101,6 +101,12 @@ export async function addFromYoutube(link: string, notify: Notify) {
   };
   await putSong(song);
   notify();
+  await fetchLink(song.id, link, notify);
+  return song.id;
+}
+
+async function fetchLink(id: string, link: string, notify: Notify) {
+  const song = { id }; // keeps the original add-from-link code unchanged
   try {
     const r = await api<{ url: string; title: string; artist: string; artists?: string[]; duration: number }>("/api/youtube", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }),
@@ -116,7 +122,17 @@ export async function addFromYoutube(link: string, notify: Notify) {
       await runBrowser(song.id, await res.blob(), notify);
     }
   } catch (e) { await fail(song.id, e, notify); }
-  return song.id;
+}
+
+/** Old songs from the first version, which used the paid Replicate service. */
+const STALE = /REPLICATE_API_TOKEN/;
+
+/** "Try again" on a failed song: links are re-fetched; files must be dropped in again. */
+export async function retrySong(song: Song, notify: Notify) {
+  if (song.source !== "youtube") return;
+  await patchSong(song.id, { status: "uploading", error: undefined, progress: undefined, stage: undefined, predictionId: undefined });
+  notify();
+  await fetchLink(song.id, song.sourceRef, notify);
 }
 
 async function startSeparation(id: string, audioUrl: string, notify: Notify) {
@@ -132,6 +148,12 @@ async function startSeparation(id: string, audioUrl: string, notify: Notify) {
 
 /** Resume any job left mid-flight (e.g. after a page refresh). */
 export async function resume(song: Song, notify: Notify) {
+  if (song.status === "error" && STALE.test(song.error || "")) {
+    await patchSong(song.id, {
+      error: song.source === "youtube" ? "Added before Yoki removed vocals for free. Press ↻ Try again." : "Added before Yoki removed vocals for free. Delete it (×) and drop the file in again.",
+    });
+    notify();
+  }
   if (song.partsState === "detecting") {
     await patchSong(song.id, { partsState: undefined });
     notify();

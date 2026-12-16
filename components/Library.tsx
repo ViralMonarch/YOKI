@@ -25,7 +25,7 @@ function statusText(s: Song) {
 }
 
 export default function Library({
-  songs, currentId, playlist, playlists, onSelect, onDelete, onToggleInPlaylist, onMove,
+  songs, currentId, playlist, playlists, onSelect, onDelete, onToggleInPlaylist, onMove, onRetry,
 }: {
   songs: Song[]; // already filtered/ordered for the current view
   currentId: string | null;
@@ -35,6 +35,7 @@ export default function Library({
   onDelete: (id: string) => void;
   onToggleInPlaylist: (playlistId: string, songId: string) => void;
   onMove: (songId: string, dir: -1 | 1) => void;
+  onRetry: (songId: string) => void;
 }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   useEffect(() => {
@@ -71,6 +72,9 @@ export default function Library({
               </span>
             )}
             {s.status === "error" && <span className="err">{s.error}</span>}
+            {s.status === "error" && s.source === "youtube" && (
+              <button className="retry" onClick={(e) => { e.stopPropagation(); onRetry(s.id); }}>↻ Try again</button>
+            )}
           </div>
           <div className="side">
             {s.duration > 0 && <span className="d">{fmtTime(s.duration)}</span>}

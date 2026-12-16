@@ -1,5 +1,7 @@
 # 🎤 Yoki
 
+<a href="https://buymeacoffee.com/yhfwd78gcwu"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-☕-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+
 Turn any song into karaoke. Drop in an audio file or paste a YouTube / SoundCloud link. The app removes the vocals with AI, finds time-synced lyrics, and scrolls them in time with the music.
 
 - **AI vocal removal** (Demucs, the same kind of tech behind Apple Music Sing) runs **on your own computer**. Nothing is uploaded and there are no accounts or fees.
@@ -61,3 +63,7 @@ Vocals are removed in the browser. For links, install [yt-dlp](https://github.co
 ## Credits
 
 [Demucs](https://github.com/facebookresearch/demucs) by Meta AI · [demucs-web](https://github.com/timcsy/demucs-web) · [ONNX Runtime Web](https://onnxruntime.ai) · [LRCLIB](https://lrclib.net) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [lamejs](https://github.com/zhuker/lamejs) · built with [Next.js](https://nextjs.org).
+
+## ☕ Support Yoki
+
+Yoki is free and always will be. If it made your night, you can [buy me a coffee](https://buymeacoffee.com/yhfwd78gcwu). Thank you!
