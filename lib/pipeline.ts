@@ -285,6 +285,27 @@ function startLyricsSearch(id: string, notify: Notify) {
 }
 
 /** Once vocals are separated: if the online search found nothing, write the lyrics from the vocals. */
+/** Add a song back from stems this computer already made (see Recover songs). Finds lyrics by its name. */
+export async function recoverSong(jobId: string, title: string, artist: string, notify: Notify) {
+  const song: Song = {
+    id: uid(), title: title.trim() || "Recovered song", artist: artist.trim(), artists: parseArtists(artist, title),
+    duration: 0, source: "file", sourceRef: "recovered", status: "downloading", predictionId: jobId,
+    stems: [], lrc: "", offset: 0, createdAt: Date.now(),
+  };
+  await putSong(song);
+  notify();
+  try {
+    const stems = await downloadStems({ no_vocals: `/api/stem?job=${jobId}&name=no_vocals`, vocals: `/api/stem?job=${jobId}&name=vocals` });
+    const inst = stems.find((x) => x.kind === "instrumental");
+    const duration = inst ? await audioDuration(new File([inst.blob], "x.mp3", { type: "audio/mpeg" })) : 0;
+    await patchSong(song.id, { status: "ready", stems, duration });
+    notify();
+    startLyricsSearch(song.id, notify);
+    afterReady(song.id, notify);
+  } catch (e) { await fail(song.id, e, notify); }
+  return song.id;
+}
+
 async function afterReady(id: string, notify: Notify) {
   await lyricSearches.get(id);
   lyricSearches.delete(id);

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AddSong from "@/components/AddSong";
 import Library from "@/components/Library";
 import Player from "@/components/Player";
+import PhoneLink from "@/components/PhoneLink";
+import Recover from "@/components/Recover";
 import {
   deletePlaylist, deleteSong, listPlaylists, listSongs, persistStorage, putPlaylist, type Playlist, type Song,
 } from "@/lib/db";
@@ -20,14 +22,16 @@ export default function Home() {
   const [pendingOpen, setPendingOpen] = useState<string | null>(null);
   const [upNext, setUpNext] = useState<{ id: string; secs: number } | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [playNonce, setPlayNonce] = useState(0); // bump to (re)start playback even if the song is already open
 
-  const refresh = useCallback(async () => setSongs(await listSongs()), []);
-  const refreshPlaylists = useCallback(async () => setPlaylists(await listPlaylists()), []);
+  const onDbError = (e: unknown) => setDbError(String((e as Error)?.message || e));
+  const refresh = useCallback(async () => { try { setSongs(await listSongs()); } catch (e) { onDbError(e); } }, []);
+  const refreshPlaylists = useCallback(async () => { try { setPlaylists(await listPlaylists()); } catch (e) { onDbError(e); } }, []);
 
   useEffect(() => {
-    persistStorage().then(setSaved);
+    persistStorage().then(setSaved).catch(() => {});
     Promise.all([listSongs(), listPlaylists()]).then(([all, pls]) => {
       setSongs(all);
       setPlaylists(pls);
@@ -37,7 +41,7 @@ export default function Home() {
       const firstReady = all.find((s) => s.status === "ready");
       if (firstReady) setCurrentId(firstReady.id);
       setLoaded(true);
-    });
+    }).catch((e) => { setDbError(String(e?.message || e)); setLoaded(true); });
   }, [refresh]);
 
   // remember the open playlist (only after the saved one was read back, or startup would wipe it)
@@ -146,6 +150,17 @@ export default function Home() {
         <div className="brand">
           <img className="mark" src="/yoki-face.svg" alt="" width={30} height={30} /> <span aria-label="Yoki">Yok<span className="idot" aria-hidden="true">ı<b /></span></span>
         </div>
+        {dbError && (
+          <div className="dberror" role="alert">
+            <b>Your browser can&apos;t open Yoki&apos;s library</b>, so new songs can&apos;t be saved.
+            <ol>
+              <li>Close <b>every</b> window of this browser, then open it again.</li>
+              <li>Still broken? Click the icon at the left of the address bar → <b>Site settings</b> → <b>Delete data</b>, then reload.
+                Songs this computer already processed can be added back with <b>↺ Recover songs</b>.</li>
+            </ol>
+            <small>{dbError}</small>
+          </div>
+        )}
         <AddSong onChange={refresh} onAdded={(id) => { setPendingOpen(id); if (playlist) toggleInPlaylist(playlist.id, id); }} />
 
         <div className="views">
@@ -172,12 +187,18 @@ export default function Home() {
           currentId={currentId}
           playlist={playlist}
           playlists={playlists}
-          onSelect={(id) => { setUpNext(null); setCurrentId(id); }}
+          onSelect={(id) => {
+            setUpNext(null); setCurrentId(id);
+            // On a phone the player sits below the list: jump down to it.
+            if (window.innerWidth <= 820) setTimeout(() => document.querySelector(".stage")?.scrollIntoView({ behavior: "smooth" }), 50);
+          }}
           onDelete={deleteFromLibrary}
           onToggleInPlaylist={toggleInPlaylist}
           onMove={move}
           onRetry={(id) => { const s = songs.find((x) => x.id === id); if (s) retrySong(s, refresh); }}
         />
+        <Recover songs={songs} onChange={refresh} />
+        <PhoneLink />
         <p className="saved" title="Songs are stored in this browser on this computer">
           {saved ? "✓ Library saved on this computer" : saved === false ? "Library saved in this browser" : ""}
         </p>

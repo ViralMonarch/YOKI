@@ -28,11 +28,39 @@ export class Engine {
   }
 
   // ---- key change (pitch shift without tempo change) ----
-  private shifter: AudioWorkletNode | null = null;
+  private shifter: AudioNode & { port: { postMessage(m: unknown): void } } | null = null;
   private semitones = 0;
+
+  /**
+   * Phones opening Yoki over Wi-Fi (http://192.168…) aren't a "secure context", so browsers hide AudioWorklet.
+   * Fall back to running the same pitch-worklet.js code on a ScriptProcessorNode.
+   */
+  private async fallbackShifter() {
+    const src = await (await fetch("/pitch-worklet.js")).text();
+    let Proc: any;
+    const port: any = { onmessage: null, postMessage() {} };
+    class Base { port = port; }
+    new Function("AudioWorkletProcessor", "registerProcessor", "sampleRate", src)(
+      Base, (_: string, cls: any) => { Proc = cls; }, this.ctx.sampleRate,
+    );
+    const proc = new Proc();
+    const node = this.ctx.createScriptProcessor(4096, 2, 2) as ScriptProcessorNode & { port: { postMessage(m: unknown): void } };
+    node.port = { postMessage: (data: unknown) => port.onmessage?.({ data }) };
+    node.onaudioprocess = (e) => {
+      const ib = e.inputBuffer, ob = e.outputBuffer;
+      const ins = [ib.getChannelData(0), ib.getChannelData(ib.numberOfChannels > 1 ? 1 : 0)];
+      proc.process([ins], [[ob.getChannelData(0), ob.getChannelData(1)]]);
+    };
+    return node;
+  }
 
   private async ensureShifter() {
     if (this.shifter) return this.shifter;
+    if (!this.ctx.audioWorklet) {
+      this.shifter = await this.fallbackShifter();
+      this.shifter.connect(this.ctx.destination);
+      return this.shifter;
+    }
     await this.ctx.audioWorklet.addModule("/pitch-worklet.js");
     this.shifter = new AudioWorkletNode(this.ctx, "pitch-shift", {
       numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
@@ -107,9 +135,35 @@ export class Engine {
     this.sources = [];
   }
 
+  private unlocked = false;
+
+  /**
+   * Phones: (1) iPhones mute Web Audio when the ring/silent switch is on, unless the page asks for
+   * "playback" audio; (2) audio must be started from a tap. Called synchronously inside the tap.
+   */
+  private unlockForPhones() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    try { if (nav.audioSession) nav.audioSession.type = "playback"; } catch {}
+    // Older iPhones: playing a silent <audio> once switches the page into "media playback" mode.
+    try {
+      const a = new Audio(URL.createObjectURL(silentWav()));
+      a.setAttribute("playsinline", "");
+      a.play().catch(() => {});
+    } catch {}
+    // A one-sample buffer started in the tap wakes the AudioContext on every browser.
+    try {
+      const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      const s = this.ctx.createBufferSource();
+      s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+    } catch {}
+  }
+
   async play() {
     if (this.playing || !this.duration) return;
-    if (this.ctx.state === "suspended") await this.ctx.resume();
+    this.unlockForPhones();
+    if (this.ctx.state !== "running") await this.ctx.resume();
     if (this.offset >= this.duration) this.offset = 0;
     this.startSources(this.offset);
     this.playing = true;
@@ -151,4 +205,15 @@ export class Engine {
     this.stop();
     this.ctx.close();
   }
+}
+
+/** A valid 0.1s silent mono WAV (used to switch phones into media-playback mode). */
+function silentWav(): Blob {
+  const rate = 8000, n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE");
+  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, n * 2, true);
+  return new Blob([buf], { type: "audio/wav" });
 }
